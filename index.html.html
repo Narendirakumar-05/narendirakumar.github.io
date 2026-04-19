@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Narendirakumar S — Azure Data Engineer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   CSS CUSTOM PROPERTIES
+============================================================ */
+:root {
+  --indigo: #3d2c8d;
+  --indigo-light: #6c3fc5;
+  --pink: #ff2d78;
+  --cyan: #00e5ff;
+  --amber: #ffb300;
+  --bg: #07070f;
+  --bg2: #0d0d1a;
+  --bg3: #111127;
+  --surface: rgba(255,255,255,0.04);
+  --surface2: rgba(255,255,255,0.07);
+  --border: rgba(255,255,255,0.08);
+  --text: #e8e8f0;
+  --text-muted: rgba(232,232,240,0.5);
+  --radius: 16px;
+  --radius-sm: 8px;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+
+/* ============================================================
+   RESET & BASE
+============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ============================================================
+   CUSTOM CURSOR
+============================================================ */
+#cursor-dot {
+  position: fixed;
+  width: 8px; height: 8px;
+  background: var(--cyan);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 10px var(--cyan), 0 0 20px var(--cyan);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+#cursor-ring {
+  position: fixed;
+  width: 36px; height: 36px;
+  border: 2px solid rgba(0,229,255,0.5);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%, -50%);
+  transition: width 0.3s, height 0.3s, border-color 0.3s, transform 0.08s ease-out;
+}
+body:has(a:hover) #cursor-dot,
+body:has(button:hover) #cursor-dot { background: var(--pink); box-shadow: 0 0 10px var(--pink), 0 0 25px var(--pink); }
+body:has(a:hover) #cursor-ring,
+body:has(button:hover) #cursor-ring { width: 54px; height: 54px; border-color: rgba(255,45,120,0.5); }
+
+/* ============================================================
+   NOISE TEXTURE OVERLAY
+============================================================ */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.4;
+}
+
+/* ============================================================
+   PARTICLE CANVAS
+============================================================ */
+#particle-canvas {
+  position: fixed; inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ============================================================
+   LOADING SCREEN
+============================================================ */
+#loader {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+#loader.fade-out { opacity: 0; visibility: hidden; }
+.loader-initials {
+  font-family: var(--font-head);
+  font-size: clamp(5rem, 12vw, 9rem);
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--indigo-light), var(--pink), var(--cyan), var(--amber));
+  background-size: 300% 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer-bg 2s ease infinite;
+  letter-spacing: -0.04em;
+}
+.loader-bar-wrap {
+  width: 240px; height: 3px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.loader-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--indigo-light), var(--pink), var(--cyan), var(--amber));
+  background-size: 200% 100%;
+  border-radius: 99px;
+  animation: loader-fill 1.8s ease forwards, shimmer-bar 1s linear infinite;
+}
+@keyframes loader-fill { to { width: 100%; } }
+@keyframes shimmer-bar { 0%{background-position:0% 50%} 100%{background-position:200% 50%} }
+.loader-text {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   CUSTOM SCROLLBAR
+============================================================ */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, var(--indigo-light), var(--pink));
+  border-radius: 99px;
+}
+
+/* ============================================================
+   NAVBAR
+============================================================ */
+nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 0 5%;
+  height: 70px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(7,7,15,0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  transform: translateY(-100%);
+  animation: nav-drop 0.6s 2.2s cubic-bezier(.2,.8,.4,1) forwards;
+}
+@keyframes nav-drop { to { transform: translateY(0); } }
+.nav-logo {
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 1.1rem;
+  background: linear-gradient(90deg, var(--cyan), var(--pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-decoration: none;
+}
+.nav-links { display: flex; gap: 2rem; list-style: none; }
+.nav-links a {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  position: relative;
+  padding-bottom: 4px;
+  transition: color 0.3s;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0;
+  width: 0%; height: 1.5px;
+  background: linear-gradient(90deg, var(--cyan), var(--pink));
+  transition: width 0.3s ease;
+}
+.nav-links a:hover { color: var(--text); }
+.nav-links a:hover::after { width: 100%; }
+
+/* ============================================================
+   SECTION WRAPPER
+============================================================ */
+main { position: relative; z-index: 2; }
+section { padding: 100px 5%; max-width: 1200px; margin: 0 auto; }
+.section-label {
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 12px;
+}
+.section-title {
+  font-family: var(--font-head);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 48px;
+}
+.section-title span {
+  background: linear-gradient(135deg, var(--pink), var(--amber));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ============================================================
+   HERO SECTION
+============================================================ */
+#hero {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+  padding-top: 130px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-left: 5%; padding-right: 5%;
+}
+.hero-left { display: flex; flex-direction: column; gap: 24px; }
+.availability-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(0,229,255,0.08);
+  border: 1px solid rgba(0,229,255,0.25);
+  border-radius: 99px;
+  padding: 6px 16px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--cyan);
+  width: fit-content;
+  animation: pulse-border 2s ease infinite;
+}
+@keyframes pulse-border {
+  0%,100% { box-shadow: 0 0 0 0 rgba(0,229,255,0.3); }
+  50% { box-shadow: 0 0 0 6px rgba(0,229,255,0); }
+}
+.availability-dot {
+  width: 8px; height: 8px;
+  background: var(--cyan);
+  border-radius: 50%;
+  animation: blink 1.2s ease infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+.hero-name {
+  font-family: var(--font-head);
+  font-size: clamp(2.8rem, 5.5vw, 5rem);
+  font-weight: 800;
+  line-height: 1.0;
+  background: linear-gradient(135deg, #fff 0%, var(--cyan) 30%, var(--pink) 60%, var(--amber) 100%);
+  background-size: 300% 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer-bg 4s ease infinite;
+  letter-spacing: -0.03em;
+}
+@keyframes shimmer-bg {
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+.hero-subtitle {
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.8vw, 1.2rem);
+  color: var(--text-muted);
+  line-height: 1.6;
+  max-width: 480px;
+}
+.hero-subtitle strong { color: var(--text); font-weight: 600; }
+.hero-ctas { display: flex; gap: 16px; flex-wrap: wrap; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg, var(--indigo-light), var(--pink));
+  color: #fff;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 14px 28px;
+  border-radius: 99px;
+  border: none;
+  cursor: none;
+  text-decoration: none;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 24px rgba(108,63,197,0.4);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(108,63,197,0.6); }
+.btn-outline {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 13px 28px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  cursor: none;
+  text-decoration: none;
+  transition: transform 0.2s, border-color 0.2s, background 0.2s;
+}
+.btn-outline:hover { transform: translateY(-2px); border-color: var(--cyan); background: rgba(0,229,255,0.05); }
+
+/* Hero Card */
+.hero-right { display: flex; justify-content: center; align-items: center; position: relative; }
+.hero-card-wrap {
+  position: relative;
+  animation: float-card 5s ease-in-out infinite;
+}
+@keyframes float-card {
+  0%,100% { transform: translateY(0) rotateY(0deg) rotateX(0deg); }
+  25% { transform: translateY(-12px) rotateY(3deg) rotateX(2deg); }
+  50% { transform: translateY(-6px) rotateY(-2deg) rotateX(-1deg); }
+  75% { transform: translateY(-16px) rotateY(4deg) rotateX(3deg); }
+}
+.hero-card-glow {
+  position: absolute;
+  width: 300px; height: 300px;
+  background: radial-gradient(ellipse at center, rgba(108,63,197,0.5), transparent 70%);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 0;
+  animation: glow-pulse 4s ease infinite;
+}
+@keyframes glow-pulse { 0%,100%{opacity:0.6;transform:translate(-50%,-50%) scale(1)} 50%{opacity:1;transform:translate(-50%,-50%) scale(1.15)} }
+.spinner-ring {
+  position: absolute;
+  inset: -30px;
+  border-radius: 50%;
+  border: 2px dashed rgba(0,229,255,0.3);
+  animation: spin-ring 10s linear infinite;
+  z-index: 1;
+}
+.spinner-ring::before {
+  content: '◆';
+  position: absolute; top: 0; left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--cyan);
+  font-size: 0.7rem;
+}
+@keyframes spin-ring { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+.hero-card {
+  position: relative; z-index: 2;
+  width: 280px;
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 24px;
+  padding: 36px 28px;
+  display: flex; flex-direction: column; align-items: center; gap: 20px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+}
+.card-avatar {
+  width: 90px; height: 90px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--indigo-light), var(--pink));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-head);
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #fff;
+  box-shadow: 0 0 30px rgba(108,63,197,0.5);
+}
+.card-name {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 1rem;
+  text-align: center;
+}
+.card-role {
+  font-size: 0.75rem;
+  color: var(--cyan);
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+.card-stats {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px; width: 100%;
+}
+.stat-box {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 8px;
+  text-align: center;
+}
+.stat-num {
+  font-family: var(--font-head);
+  font-size: 1.2rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--cyan), var(--pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.stat-lbl { font-size: 0.6rem; color: var(--text-muted); margin-top: 2px; line-height: 1.3; }
+
+/* ============================================================
+   MARQUEE
+============================================================ */
+.marquee-section {
+  padding: 32px 0;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+.marquee-track {
+  display: flex;
+  gap: 60px;
+  white-space: nowrap;
+  animation: marquee 18s linear infinite;
+}
+@keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+.marquee-item {
+  display: inline-flex; align-items: center; gap: 12px;
+  font-family: var(--font-head);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.marquee-item span { color: var(--pink); font-size: 1rem; }
+
+/* ============================================================
+   SKILLS SECTION
+============================================================ */
+.skills-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+}
+.skill-bars { display: flex; flex-direction: column; gap: 20px; }
+.skill-bar-item {}
+.skill-bar-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 8px;
+}
+.skill-bar-name { font-size: 0.85rem; font-weight: 500; }
+.skill-bar-pct { font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-head); }
+.skill-bar-track {
+  height: 6px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 99px;
+  overflow: hidden;
+  position: relative;
+}
+.skill-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  position: relative;
+  transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.skill-bar-fill::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+  transform: translateX(-100%);
+  animation: shimmer-bar-fill 1.5s 1.2s ease forwards;
+}
+@keyframes shimmer-bar-fill { to { transform: translateX(200%); } }
+.fill-cyan { background: linear-gradient(90deg, var(--indigo-light), var(--cyan)); }
+.fill-pink { background: linear-gradient(90deg, var(--indigo-light), var(--pink)); }
+.fill-amber { background: linear-gradient(90deg, var(--pink), var(--amber)); }
+
+/* Tech chips */
+.tech-cloud { display: flex; flex-wrap: wrap; gap: 10px; }
+.tech-chip {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 99px;
+  padding: 6px 14px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: default;
+  transition: transform 0.25s, color 0.25s, border-color 0.25s, background 0.25s, box-shadow 0.25s;
+}
+.tech-chip:hover {
+  transform: translateY(-5px);
+  color: var(--text);
+  border-color: var(--cyan);
+  background: rgba(0,229,255,0.07);
+  box-shadow: 0 4px 16px rgba(0,229,255,0.2);
+}
+
+/* ============================================================
+   EXPERIENCE SECTION
+============================================================ */
+.timeline { position: relative; display: flex; flex-direction: column; gap: 40px; }
+.timeline::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: linear-gradient(to bottom, var(--indigo-light), var(--pink), var(--cyan));
+}
+.timeline-item {
+  padding-left: 40px;
+  position: relative;
+  opacity: 0;
+  transform: translateX(-30px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.timeline-item.visible { opacity: 1; transform: translateX(0); }
+.timeline-dot {
+  position: absolute; left: -6px; top: 24px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--cyan);
+  z-index: 1;
+}
+.exp-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.exp-card:hover {
+  transform: translateX(12px);
+  box-shadow: 0 8px 40px rgba(0,229,255,0.1);
+  border-color: rgba(0,229,255,0.25);
+}
+.exp-header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.exp-title { font-family: var(--font-head); font-weight: 700; font-size: 1.1rem; }
+.exp-company { font-size: 0.85rem; color: var(--cyan); margin-top: 4px; font-weight: 500; }
+.exp-date {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 4px 14px;
+  white-space: nowrap;
+}
+.exp-desc { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.exp-desc li {
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  padding-left: 16px;
+  position: relative;
+}
+.exp-desc li::before { content: '▸'; position: absolute; left: 0; color: var(--pink); font-size: 0.7rem; top: 2px; }
+.badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgba(108,63,197,0.2);
+  border: 1px solid rgba(108,63,197,0.4);
+  color: var(--indigo-light);
+}
+.badge.pink { background: rgba(255,45,120,0.12); border-color: rgba(255,45,120,0.3); color: var(--pink); }
+.badge.cyan { background: rgba(0,229,255,0.1); border-color: rgba(0,229,255,0.25); color: var(--cyan); }
+.badge.amber { background: rgba(255,179,0,0.1); border-color: rgba(255,179,0,0.25); color: var(--amber); }
+
+/* ============================================================
+   PROJECTS SECTION
+============================================================ */
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+}
+.proj-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  opacity: 0;
+  transform: translateY(30px);
+}
+.proj-card.visible { opacity: 1; transform: translateY(0); transition: opacity 0.6s ease, transform 0.6s ease, box-shadow 0.3s ease; }
+.proj-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--indigo-light), var(--pink), var(--cyan));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s ease;
+}
+.proj-card:hover::before { transform: scaleX(1); }
+.proj-card:hover { transform: translateY(-8px); box-shadow: 0 20px 48px rgba(0,0,0,0.4); }
+.proj-emoji { font-size: 2rem; margin-bottom: 16px; }
+.proj-name { font-family: var(--font-head); font-weight: 700; font-size: 1rem; margin-bottom: 10px; }
+.proj-desc { font-size: 0.82rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 16px; }
+.proj-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.proj-tag {
+  font-size: 0.68rem; font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgba(0,229,255,0.07);
+  border: 1px solid rgba(0,229,255,0.2);
+  color: var(--cyan);
+}
+
+/* ============================================================
+   EDUCATION & CERTIFICATIONS
+============================================================ */
+.edu-certs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+}
+.edu-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  display: flex; gap: 20px; align-items: flex-start;
+  opacity: 0;
+  transform: translateX(-30px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.edu-card.visible { opacity: 1; transform: translateX(0); }
+.edu-icon {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--indigo-light), var(--pink));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem; flex-shrink: 0;
+}
+.edu-degree { font-family: var(--font-head); font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
+.edu-inst { font-size: 0.8rem; color: var(--cyan); margin-bottom: 8px; }
+.edu-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+.edu-badge {
+  font-size: 0.7rem; font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgba(255,179,0,0.1);
+  border: 1px solid rgba(255,179,0,0.3);
+  color: var(--amber);
+}
+
+.cert-list { display: flex; flex-direction: column; gap: 12px; }
+.cert-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px 20px;
+  display: flex; align-items: center; gap: 14px;
+  opacity: 0;
+  transform: translateX(30px);
+  transition: opacity 0.6s ease, transform 0.6s ease, border-color 0.3s;
+}
+.cert-item.visible { opacity: 1; transform: translateX(0); }
+.cert-item:hover { border-color: var(--cyan); }
+.cert-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--indigo-light), var(--cyan));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; flex-shrink: 0;
+}
+.cert-body { flex: 1; }
+.cert-name { font-size: 0.85rem; font-weight: 600; }
+.cert-issuer { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+/* ============================================================
+   ACHIEVEMENTS SECTION
+============================================================ */
+.achievements-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.ach-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  display: flex; gap: 16px; align-items: flex-start;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s ease, border-color 0.3s;
+}
+.ach-card.visible { opacity: 1; transform: translateY(0); }
+.ach-card:hover { border-color: var(--amber); }
+.ach-icon { font-size: 2rem; flex-shrink: 0; }
+.ach-title { font-family: var(--font-head); font-weight: 700; font-size: 0.95rem; margin-bottom: 6px; }
+.ach-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.6; }
+
+/* ============================================================
+   CONTACT SECTION
+============================================================ */
+#contact {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 100px 5%;
+}
+.contact-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 60px;
+  align-items: center;
+}
+.contact-cards { display: flex; flex-direction: column; gap: 16px; }
+.contact-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 18px 22px;
+  display: flex; align-items: center; gap: 16px;
+  transform: translateX(0);
+  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  opacity: 0;
+  transition: opacity 0.6s ease, transform 0.6s ease, box-shadow 0.3s ease, border-color 0.3s;
+}
+.contact-card.visible { opacity: 1; }
+.contact-card:hover { transform: translateX(10px); border-color: var(--pink); box-shadow: 0 4px 24px rgba(255,45,120,0.1); }
+.contact-icon {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--indigo-light), var(--pink));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.contact-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.contact-value { font-size: 0.9rem; font-weight: 500; margin-top: 2px; }
+.contact-right { display: flex; justify-content: center; align-items: center; }
+
+/* Ripple Avatar */
+.ripple-wrap {
+  position: relative;
+  width: 160px; height: 160px;
+  display: flex; align-items: center; justify-content: center;
+}
+.ripple-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid;
+  animation: ripple-expand 3s ease-out infinite;
+}
+.ripple-ring:nth-child(1) { width: 100%; height: 100%; border-color: rgba(108,63,197,0.5); animation-delay: 0s; }
+.ripple-ring:nth-child(2) { width: 75%; height: 75%; border-color: rgba(255,45,120,0.4); animation-delay: 0.8s; }
+.ripple-ring:nth-child(3) { width: 55%; height: 55%; border-color: rgba(0,229,255,0.35); animation-delay: 1.6s; }
+@keyframes ripple-expand {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+.ripple-avatar {
+  position: relative; z-index: 2;
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--indigo-light), var(--pink));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-head);
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #fff;
+  box-shadow: 0 0 30px rgba(108,63,197,0.6);
+}
+
+/* ============================================================
+   FOOTER
+============================================================ */
+footer {
+  position: relative; z-index: 2;
+  text-align: center;
+  padding: 40px;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+footer span { color: var(--pink); }
+
+/* ============================================================
+   SCROLL REVEAL BASE
+============================================================ */
+.reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.reveal-left {
+  opacity: 0;
+  transform: translateX(-40px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal-left.visible { opacity: 1; transform: translateX(0); }
+.reveal-right {
+  opacity: 0;
+  transform: translateX(40px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal-right.visible { opacity: 1; transform: translateX(0); }
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+@media (max-width: 900px) {
+  #hero { grid-template-columns: 1fr; padding-top: 110px; text-align: center; }
+  .availability-tag { margin: 0 auto; }
+  .hero-subtitle { margin: 0 auto; }
+  .hero-ctas { justify-content: center; }
+  .hero-right { margin-top: 40px; }
+  .skills-grid { grid-template-columns: 1fr; }
+  .edu-certs-grid { grid-template-columns: 1fr; }
+  .achievements-grid { grid-template-columns: 1fr; }
+  .contact-grid { grid-template-columns: 1fr; }
+  .contact-right { order: -1; }
+  .nav-links { display: none; }
+}
+@media (max-width: 600px) {
+  section { padding: 70px 4%; }
+  .projects-grid { grid-template-columns: 1fr; }
+  .hero-card { width: 240px; }
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<!-- PARTICLE CANVAS -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-initials">NS</div>
+  <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+  <div class="loader-text">Initializing Portfolio</div>
+</div>
+
+<!-- NAVBAR -->
+<nav>
+  <a href="#hero" class="nav-logo">Narendirakumar S</a>
+  <ul class="nav-links">
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#education">Education</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-left">
+    <div class="availability-tag">
+      <div class="availability-dot"></div>
+      Available for New Opportunities
+    </div>
+    <h1 class="hero-name">Narendirakumar<br>Srinivasaperumal</h1>
+    <p class="hero-subtitle">
+      <strong>Azure Data Engineer</strong> with 3+ years of experience in data ingestion, processing, and ETL development. Expert in building scalable pipelines on <strong>Azure Databricks</strong>, <strong>ADF</strong>, and <strong>PySpark</strong>.
+    </p>
+    <div class="hero-ctas">
+      <a href="#contact" class="btn-primary">✉ Get in Touch</a>
+      <a href="#experience" class="btn-outline">→ View Experience</a>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-card-wrap">
+      <div class="hero-card-glow"></div>
+      <div class="spinner-ring"></div>
+      <div class="hero-card">
+        <div class="card-avatar">NS</div>
+        <div>
+          <div class="card-name">Narendirakumar S</div>
+          <div class="card-role">Azure Data Engineer</div>
+        </div>
+        <div class="card-stats">
+          <div class="stat-box">
+            <div class="stat-num">3+</div>
+            <div class="stat-lbl">Years Exp.</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num">4</div>
+            <div class="stat-lbl">Certs</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num">50%</div>
+            <div class="stat-lbl">Faster DB</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-track" id="marquee-track">
+    <div class="marquee-item"><span>◆</span> Capgemini</div>
+    <div class="marquee-item"><span>◆</span> Cognizant Technology Solutions</div>
+    <div class="marquee-item"><span>◆</span> Zurich Insurance Group</div>
+    <div class="marquee-item"><span>◆</span> Azure Databricks</div>
+    <div class="marquee-item"><span>◆</span> Azure Data Factory</div>
+    <div class="marquee-item"><span>◆</span> PySpark</div>
+    <div class="marquee-item"><span>◆</span> Azure DevOps</div>
+    <div class="marquee-item"><span>◆</span> Capgemini</div>
+    <div class="marquee-item"><span>◆</span> Cognizant Technology Solutions</div>
+    <div class="marquee-item"><span>◆</span> Zurich Insurance Group</div>
+    <div class="marquee-item"><span>◆</span> Azure Databricks</div>
+    <div class="marquee-item"><span>◆</span> Azure Data Factory</div>
+    <div class="marquee-item"><span>◆</span> PySpark</div>
+    <div class="marquee-item"><span>◆</span> Azure DevOps</div>
+  </div>
+</div>
+
+<!-- SKILLS -->
+<section id="skills" style="max-width:1200px;margin:0 auto;">
+  <p class="section-label reveal">Technical Expertise</p>
+  <h2 class="section-title reveal">Skills &amp; <span>Technologies</span></h2>
+  <div class="skills-grid">
+    <div class="skill-bars reveal-left">
+      <div class="skill-bar-item">
+        <div class="skill-bar-header"><span class="skill-bar-name">Azure Data Factory (ADF)</span><span class="skill-bar-pct">95%</span></div>
+        <div class="skill-bar-track"><div class="skill-bar-fill fill-cyan" data-width="95"></div></div>
+      </div>
+      <div class="skill-bar-item">
+        <div class="skill-bar-header"><span class="skill-bar-name">Azure Databricks</span><span class="skill-bar-pct">92%</span></div>
+        <div class="skill-bar-track"><div class="skill-bar-fill fill-cyan" data-width="92"></div></div>
+      </div>
+      <div class="skill-bar-item">
+        <div class="skill-bar-header"><span class="skill-bar-name">PySpark / Spark SQL</span><span class="skill-bar-pct">90%</span></div>
+        <div class="skill-bar-track"><div class="skill-bar-fill fill-pink" data-width="90"></div></div>
+      </div>
+      <div class="skill-bar-item">
+        <div class="skill-bar-header"><span class="skill-bar-name">Python</span><span class="skill-bar-pct">88%</span></div>
+        <div class="skill-bar-track"><div class="skill-bar-fill fill-pink" data-width="88"></div></div>
+      </div>
+      <div class="skill-bar-item">
+        <div class="skill-bar-header"><span class="skill-bar-name">SQL / T-SQL</span><span class="skill-bar-pct">92%</span></div>
+        <div class="skill-bar-track"><div class="skill-bar-fill fill-amber" data-width="92"></div></div>
+      </div>
+      <div class="skill-bar-item">
+        <div class="skill-bar-header"><span class="skill-bar-name">Azure DevOps / CI/CD</span><span class="skill-bar-pct">85%</span></div>
+        <div class="skill-bar-track"><div class="skill-bar-fill fill-amber" data-width="85"></div></div>
+      </div>
+      <div class="skill-bar-item">
+        <div class="skill-bar-header"><span class="skill-bar-name">ADLS Gen2 / Azure Storage</span><span class="skill-bar-pct">90%</span></div>
+        <div class="skill-bar-track"><div class="skill-bar-fill fill-cyan" data-width="90"></div></div>
+      </div>
+      <div class="skill-bar-item">
+        <div class="skill-bar-header"><span class="skill-bar-name">Azure Synapse Analytics</span><span class="skill-bar-pct">80%</span></div>
+        <div class="skill-bar-track"><div class="skill-bar-fill fill-pink" data-width="80"></div></div>
+      </div>
+    </div>
+    <div class="reveal-right">
+      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:20px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;">All Technologies</p>
+      <div class="tech-cloud">
+        <span class="tech-chip">Microsoft Azure</span>
+        <span class="tech-chip">Azure Data Factory</span>
+        <span class="tech-chip">Azure Databricks</span>
+        <span class="tech-chip">ADLS Gen2</span>
+        <span class="tech-chip">Azure Blob Storage</span>
+        <span class="tech-chip">Azure SQL Database</span>
+        <span class="tech-chip">Azure Synapse Analytics</span>
+        <span class="tech-chip">Azure Functions</span>
+        <span class="tech-chip">Azure Logic Apps</span>
+        <span class="tech-chip">ADF Triggers</span>
+        <span class="tech-chip">Integration Runtime</span>
+        <span class="tech-chip">Azure Key Vault</span>
+        <span class="tech-chip">Azure DevOps</span>
+        <span class="tech-chip">PySpark</span>
+        <span class="tech-chip">Spark SQL</span>
+        <span class="tech-chip">Python</span>
+        <span class="tech-chip">SQL</span>
+        <span class="tech-chip">CI/CD</span>
+        <span class="tech-chip">Delta Lake</span>
+        <span class="tech-chip">Parquet</span>
+        <span class="tech-chip">Batch Processing</span>
+        <span class="tech-chip">Incremental Loads</span>
+        <span class="tech-chip">ETL Pipelines</span>
+        <span class="tech-chip">Data Quality</span>
+        <span class="tech-chip">Schema Validation</span>
+        <span class="tech-chip">Agile / Scrum</span>
+        <span class="tech-chip">Databricks Notebooks</span>
+        <span class="tech-chip">Reinsurance Domain</span>
+        <span class="tech-chip">Insurance Domain</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section id="experience" style="max-width:1200px;margin:0 auto;">
+  <p class="section-label reveal">Career Journey</p>
+  <h2 class="section-title reveal">Work <span>Experience</span></h2>
+  <div class="timeline">
+
+    <div class="timeline-item">
+      <div class="timeline-dot"></div>
+      <div class="exp-card">
+        <div class="exp-header">
+          <div>
+            <div class="exp-title">Azure Data Engineer</div>
+            <div class="exp-company">Capgemini, Chennai</div>
+          </div>
+          <div class="exp-date">Jul 2025 – Present</div>
+        </div>
+        <ul class="exp-desc">
+          <li>Developed and optimized PySpark-based ETL pipelines in Azure Databricks, improving processing performance and reliability across multiple data domains.</li>
+          <li>Built and orchestrated batch and incremental data pipelines using Azure Data Factory, integrating data from diverse sources into ADLS.</li>
+          <li>Implemented data quality checks, schema validation, and monitoring frameworks to ensure accuracy and consistency.</li>
+          <li>Integrated CI/CD pipelines using Azure DevOps for Databricks notebooks and jobs, enabling automated deployments.</li>
+          <li>Automated email notifications for pipeline success/failure using ADF and Azure Logic Apps.</li>
+          <li>Mentored junior engineers with code reviews, design guidance, and Databricks best practices.</li>
+          <li>Supported client-facing technical walkthroughs and architectural decisions.</li>
+        </ul>
+        <div class="badge-row">
+          <span class="badge cyan">PySpark</span>
+          <span class="badge cyan">Azure Databricks</span>
+          <span class="badge pink">ADF</span>
+          <span class="badge pink">CI/CD</span>
+          <span class="badge amber">Logic Apps</span>
+          <span class="badge">Mentorship</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="timeline-item">
+      <div class="timeline-dot" style="border-color:var(--pink)"></div>
+      <div class="exp-card">
+        <div class="exp-header">
+          <div>
+            <div class="exp-title">Azure Data Engineer</div>
+            <div class="exp-company">Cognizant Technology Solutions, Chennai</div>
+          </div>
+          <div class="exp-date">Dec 2022 – Jul 2025</div>
+        </div>
+        <ul class="exp-desc">
+          <li>Designed and implemented end-to-end data pipelines using Azure Data Factory to transform raw data into actionable insights.</li>
+          <li>Employed Azure Databricks and PySpark for advanced data processing and analytics, ensuring optimal performance and scalability.</li>
+          <li>Spearheaded storage solutions using Azure Blob Storage, ADLS Gen2, and Azure SQL Database — resulting in a 50% reduction in data retrieval time.</li>
+          <li>Conducted performance tuning and optimization of data pipelines to enhance overall system efficiency.</li>
+          <li>Designed and implemented Azure DevOps CI/CD pipelines, optimizing automation, scalability, and compliance.</li>
+          <li>Provided production data fixes based on customer requirements.</li>
+        </ul>
+        <div class="badge-row">
+          <span class="badge amber">50% Faster Retrieval</span>
+          <span class="badge cyan">ADLS Gen2</span>
+          <span class="badge cyan">Databricks</span>
+          <span class="badge pink">Performance Tuning</span>
+          <span class="badge">Azure DevOps</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects" style="max-width:1200px;margin:0 auto;">
+  <p class="section-label reveal">What I've Built</p>
+  <h2 class="section-title reveal">Featured <span>Projects</span></h2>
+  <div class="projects-grid">
+
+    <div class="proj-card">
+      <div class="proj-emoji">🏦</div>
+      <div class="proj-name">Reinsurance Calculation System</div>
+      <div class="proj-desc">Designed and supported a backend reinsurance calculation system for Zurich Insurance Group (Canada), handling complex insurance risk transfers between companies with high accuracy and scalability.</div>
+      <div class="proj-tags">
+        <span class="proj-tag">Azure Databricks</span>
+        <span class="proj-tag">PySpark</span>
+        <span class="proj-tag">Delta Lake</span>
+        <span class="proj-tag">ADLS Gen2</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-emoji">🔄</div>
+      <div class="proj-name">Scalable ETL Data Pipelines</div>
+      <div class="proj-desc">Built end-to-end batch and incremental ETL pipelines integrating data from multiple source systems into Azure Data Lake Storage using Azure Data Factory with automated orchestration and monitoring.</div>
+      <div class="proj-tags">
+        <span class="proj-tag">ADF</span>
+        <span class="proj-tag">ADLS</span>
+        <span class="proj-tag">Parquet</span>
+        <span class="proj-tag">Batch + Incremental</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-emoji">📊</div>
+      <div class="proj-name">Analytics Data Warehouse</div>
+      <div class="proj-desc">Loaded processed reinsurance data into warehouse tables, flat files, and Delta/Parquet storage, enabling analytics-driven insights and real-time customer notifications through the Zurich Insurance UI.</div>
+      <div class="proj-tags">
+        <span class="proj-tag">Azure SQL</span>
+        <span class="proj-tag">Synapse Analytics</span>
+        <span class="proj-tag">Delta</span>
+        <span class="proj-tag">Parquet</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-emoji">🚀</div>
+      <div class="proj-name">CI/CD Deployment Automation</div>
+      <div class="proj-desc">Implemented automated CI/CD pipelines using Azure DevOps for Databricks notebooks and jobs, enabling consistent and automated deployments across dev, staging, and production environments.</div>
+      <div class="proj-tags">
+        <span class="proj-tag">Azure DevOps</span>
+        <span class="proj-tag">CI/CD</span>
+        <span class="proj-tag">Databricks</span>
+        <span class="proj-tag">YAML Pipelines</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-emoji">🔔</div>
+      <div class="proj-name">Pipeline Notification System</div>
+      <div class="proj-desc">Automated email notifications for pipeline success and failure, providing detailed batch and policy information to stakeholders using ADF triggers and Azure Logic Apps workflows.</div>
+      <div class="proj-tags">
+        <span class="proj-tag">ADF</span>
+        <span class="proj-tag">Logic Apps</span>
+        <span class="proj-tag">Email Automation</span>
+        <span class="proj-tag">Monitoring</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-emoji">✅</div>
+      <div class="proj-name">Data Quality & Reconciliation</div>
+      <div class="proj-desc">Built data validation and reconciliation frameworks to ensure reliability across multiple data sources, implementing schema validation, quality checks, and monitoring dashboards for Zurich Insurance.</div>
+      <div class="proj-tags">
+        <span class="proj-tag">PySpark</span>
+        <span class="proj-tag">Data Quality</span>
+        <span class="proj-tag">Schema Validation</span>
+        <span class="proj-tag">Databricks</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- EDUCATION & CERTS -->
+<section id="education" style="max-width:1200px;margin:0 auto;">
+  <p class="section-label reveal">Credentials</p>
+  <h2 class="section-title reveal">Education &amp; <span>Certifications</span></h2>
+  <div class="edu-certs-grid">
+    <div>
+      <p style="font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--text-muted);margin-bottom:20px;font-weight:500;">Education</p>
+      <div class="edu-card">
+        <div class="edu-icon">🎓</div>
+        <div>
+          <div class="edu-degree">B.Tech. Mechanical Engineering</div>
+          <div class="edu-inst">Pondicherry Engineering College, Puducherry</div>
+          <div class="edu-meta">
+            <span class="edu-badge">CGPA: 8.45</span>
+            <span class="edu-badge" style="background:rgba(0,229,255,0.1);border-color:rgba(0,229,255,0.3);color:var(--cyan)">Jul 2018 – May 2022</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p style="font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--text-muted);margin-bottom:20px;font-weight:500;">Certifications</p>
+      <div class="cert-list">
+        <div class="cert-item">
+          <div class="cert-icon">🧱</div>
+          <div class="cert-body">
+            <div class="cert-name">Databricks Certified Data Engineer Associate</div>
+            <div class="cert-issuer">Databricks</div>
+          </div>
+        </div>
+        <div class="cert-item">
+          <div class="cert-icon">☁️</div>
+          <div class="cert-body">
+            <div class="cert-name">Azure Data Engineer Associate (DP-203)</div>
+            <div class="cert-issuer">Microsoft</div>
+          </div>
+        </div>
+        <div class="cert-item">
+          <div class="cert-icon">📊</div>
+          <div class="cert-body">
+            <div class="cert-name">Azure Data Fundamentals (DP-900)</div>
+            <div class="cert-issuer">Microsoft</div>
+          </div>
+        </div>
+        <div class="cert-item">
+          <div class="cert-icon">🌐</div>
+          <div class="cert-body">
+            <div class="cert-name">Azure Fundamentals (AZ-900)</div>
+            <div class="cert-issuer">Microsoft</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ACHIEVEMENTS -->
+<section id="achievements" style="max-width:1200px;margin:0 auto;padding-top:0;">
+  <p class="section-label reveal">Recognition</p>
+  <h2 class="section-title reveal">Achievements &amp; <span>Awards</span></h2>
+  <div class="achievements-grid">
+    <div class="ach-card">
+      <div class="ach-icon">🏆</div>
+      <div>
+        <div class="ach-title">Client Recognition Award</div>
+        <div class="ach-desc">Honored by the client team in Q4 2023 for successfully resolving a critical production issue ahead of the production freeze period — demonstrating exceptional problem-solving under pressure.</div>
+      </div>
+    </div>
+    <div class="ach-card">
+      <div class="ach-icon">⭐</div>
+      <div>
+        <div class="ach-title">Performance Award — Q1 2024</div>
+        <div class="ach-desc">Awarded for exceptional performance, dedication, and commitment, recognizing outstanding contributions, strong teamwork, and a positive impact on organizational goals at Cognizant.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <p class="section-label reveal">Let's Connect</p>
+  <h2 class="section-title reveal">Get in <span>Touch</span></h2>
+  <div class="contact-grid">
+    <div class="contact-cards">
+      <div class="contact-card">
+        <div class="contact-icon">✉</div>
+        <div>
+          <div class="contact-label">Email</div>
+          <div class="contact-value">srnk0505@gmail.com</div>
+        </div>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon">📱</div>
+        <div>
+          <div class="contact-label">Phone</div>
+          <div class="contact-value">+91 63742 33390</div>
+        </div>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon">📍</div>
+        <div>
+          <div class="contact-label">Location</div>
+          <div class="contact-value">Chennai, India</div>
+        </div>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon">🟢</div>
+        <div>
+          <div class="contact-label">Status</div>
+          <div class="contact-value">Open to Opportunities</div>
+        </div>
+      </div>
+    </div>
+    <div class="contact-right">
+      <div class="ripple-wrap">
+        <div class="ripple-ring"></div>
+        <div class="ripple-ring"></div>
+        <div class="ripple-ring"></div>
+        <div class="ripple-avatar">NS</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  Built with <span>♥</span> · Narendirakumar S · Azure Data Engineer · 2025
+</footer>
+
+<script>
+/* ============================================================
+   LOADER
+============================================================ */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('fade-out');
+  }, 2000);
+});
+
+/* ============================================================
+   CUSTOM CURSOR
+============================================================ */
+const dot = document.getElementById('cursor-dot');
+const ring = document.getElementById('cursor-ring');
+let ringX = 0, ringY = 0, dotX = 0, dotY = 0;
+let mouseX = window.innerWidth/2, mouseY = window.innerHeight/2;
+
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  dot.style.left = e.clientX + 'px';
+  dot.style.top = e.clientY + 'px';
+});
+
+function animateRing() {
+  ringX += (mouseX - ringX) * 0.12;
+  ringY += (mouseY - ringY) * 0.12;
+  ring.style.left = ringX + 'px';
+  ring.style.top = ringY + 'px';
+  requestAnimationFrame(animateRing);
+}
+animateRing();
+
+/* ============================================================
+   PARTICLE CANVAS
+============================================================ */
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+const COLORS = ['#6c3fc5','#ff2d78','#00e5ff','#ffb300'];
+const NUM = 80;
+
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resize);
+resize();
+
+function rand(a, b) { return Math.random() * (b - a) + a; }
+
+for (let i = 0; i < NUM; i++) {
+  particles.push({
+    x: rand(0, canvas.width),
+    y: rand(0, canvas.height),
+    vx: rand(-0.4, 0.4),
+    vy: rand(-0.4, 0.4),
+    r: rand(1.5, 3.5),
+    color: COLORS[Math.floor(Math.random() * COLORS.length)]
+  });
+}
+
+function drawParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+    if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = 0.7;
+    ctx.fill();
+    for (let j = i + 1; j < particles.length; j++) {
+      const q = particles[j];
+      const dist = Math.hypot(p.x - q.x, p.y - q.y);
+      if (dist < 130) {
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(q.x, q.y);
+        ctx.strokeStyle = p.color;
+        ctx.globalAlpha = (1 - dist / 130) * 0.2;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+/* ============================================================
+   INTERSECTION OBSERVER — REVEAL
+============================================================ */
+const revealEls = document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .timeline-item, .proj-card, .edu-card, .cert-item, .ach-card, .contact-card');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => entry.target.classList.add('visible'), (entry.target.dataset.delay || 0));
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+
+revealEls.forEach((el, i) => {
+  el.dataset.delay = (i % 4) * 80;
+  observer.observe(el);
+});
+
+/* ============================================================
+   SKILL BARS
+============================================================ */
+const skillFills = document.querySelectorAll('.skill-bar-fill');
+const skillObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const el = entry.target;
+      const w = el.dataset.width;
+      setTimeout(() => { el.style.width = w + '%'; }, 200);
+      skillObserver.unobserve(el);
+    }
+  });
+}, { threshold: 0.3 });
+skillFills.forEach(el => skillObserver.observe(el));
+
+/* ============================================================
+   DUPLICATE MARQUEE FOR SEAMLESS LOOP
+============================================================ */
+const track = document.getElementById('marquee-track');
+const clone = track.innerHTML;
+track.innerHTML += clone;
+</script>
+</body>
+</html>
